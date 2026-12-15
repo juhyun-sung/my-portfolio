@@ -87,6 +87,14 @@
       margin-bottom: 20px;
       height: 46px;
     }
+    input[type="color"] {
+      padding: 4px;
+      cursor: pointer;
+      background: #fff;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    input[type="color"]::-webkit-color-swatch { border: none; border-radius: 6px; }
+    input[type="color"]::-moz-color-swatch { border: none; border-radius: 6px; }
     input:focus {
       outline: none;
       border-color: var(--primary);
@@ -162,6 +170,10 @@
       <label for="name">이름</label>
       <input type="text" id="name" autocomplete="name">
     </div>
+    <div id="colorField" hidden>
+      <label for="favoriteColor">좋아하는 색</label>
+      <input type="color" id="favoriteColor" value="#1e2a5a">
+    </div>
     <label for="email">이메일</label>
     <input type="email" id="email" required autocomplete="email">
     <label for="password">비밀번호</label>
@@ -203,6 +215,8 @@
     const passwordInput = document.getElementById("password");
     const nameField = document.getElementById("nameField");
     const nameInput = document.getElementById("name");
+    const colorField = document.getElementById("colorField");
+    const colorInput = document.getElementById("favoriteColor");
     const switchText = document.getElementById("switchText");
     const switchLink = document.getElementById("switchLink");
 
@@ -218,6 +232,7 @@
         title.textContent = "로그인";
         btn.textContent = "로그인";
         nameField.hidden = true;
+        colorField.hidden = true;
         passwordInput.autocomplete = "current-password";
         switchText.textContent = "계정이 없나요?";
         switchLink.textContent = "회원가입";
@@ -225,6 +240,7 @@
         title.textContent = "회원가입";
         btn.textContent = "회원가입";
         nameField.hidden = false;
+        colorField.hidden = false;
         passwordInput.autocomplete = "new-password";
         switchText.textContent = "이미 계정이 있나요?";
         switchLink.textContent = "로그인";
@@ -266,7 +282,8 @@
             email,
             password,
             options: {
-              data: { name } // 이름을 user metadata에 저장
+              // 이름과 좋아하는 색을 user metadata에 저장
+              data: { name, favorite_color: colorInput.value }
             }
           });
           if (error) throw error;
