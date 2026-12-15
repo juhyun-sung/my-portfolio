@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script>
+    // ===== Supabase 설정값 =====
+    const SUPABASE_URL = "https://psdnxrsjbleaahfxbjhe.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZBj_lJalQMfhnEDZuKDN5g_KkuE-uD2";
+    // ==========================
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>마이페이지</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --primary: #1e2a5a;        /* 주컬러: 남색 */
+      --primary-hover: #2c3d7a;
+      --primary-light: #e8ebf5;
+      --text: #1f2333;
+      --text-sub: #5b6075;
+      --text-light: #8a8fa3;
+      --bg: #f4f6fb;
+      --border: #d5d9e6;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: "Pretendard", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    /* 상단 로고 + 메뉴 */
+    .site-header {
+      padding: 18px 28px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .logo:hover { color: var(--primary-hover); }
+    .site-nav { display: flex; gap: 20px; }
+    .site-nav a {
+      color: var(--text-sub);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .site-nav a:hover, .site-nav a.active { color: var(--primary); }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .page { width: 100%; max-width: 420px; margin-bottom: 60px; }
+    .page h1 {
+      margin: 0 0 20px;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    /* 내 정보 카드 */
+    .profile-card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 32px 32px 28px;
+      border: 1px solid rgba(30, 42, 90, 0.06);
+      box-shadow: 0 10px 30px rgba(30, 42, 90, 0.10), 0 2px 6px rgba(30, 42, 90, 0.05);
+    }
+    .profile-name {
+      margin: 0 0 16px;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .profile-info {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 8px 14px;
+      font-size: 14px;
+      color: var(--text-light);
+    }
+    .profile-info dt { font-weight: 600; }
+    .profile-info dd { margin: 0; word-break: break-all; }
+    .logout-btn {
+      width: 100%;
+      height: 48px;
+      margin-top: 28px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      background: #fff;
+      color: var(--primary);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .logout-btn:hover { background: var(--primary); color: #fff; }
+    .logout-btn:disabled { opacity: 0.6; cursor: wait; }
+    #error {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: center;
+      color: #b42318;
+      background: #fdecec;
+      border: 1px solid #f5c2c0;
+    }
+    #error:empty { display: none; }
+  </style>
+</head>
+<body>
+  <!-- 로그인이 확인되기 전까지 화면 전체를 숨겨 둠 -->
+  <div id="app" hidden style="display:contents">
+    <header class="site-header">
+      <a href="index.html" class="logo">LOGO</a>
+      <nav class="site-nav">
+        <!-- 로그인했을 때만 보이는 메뉴 -->
+        <a href="mypage.html" class="active" data-auth="in" hidden>마이페이지</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="page">
+        <h1>마이페이지</h1>
+        <div class="profile-card">
+          <p class="profile-name" id="userName"></p>
+          <dl class="profile-info">
+            <dt>이메일</dt>
+            <dd id="userEmail"></dd>
+            <dt>가입일</dt>
+            <dd id="userJoined"></dd>
+          </dl>
+          <button type="button" class="logout-btn" id="logoutBtn">로그아웃</button>
+          <div id="error"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const LOGIN_PAGE = "login.html";
+
+    // 날짜를 "연-월-일" 형식으로 바꿈
+    function formatDate(isoString) {
+      const d = new Date(isoString);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    // 로그인 상태에 따라 메뉴의 "마이페이지" 링크를 보이거나 숨김
+    function updateNav(isLoggedIn) {
+      document.querySelectorAll('[data-auth="in"]').forEach((el) => {
+        el.hidden = !isLoggedIn;
+      });
+    }
+
+    // 화면을 열자마자 로그인 상태 확인
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        user = data.session ? data.session.user : null;
+      } catch (err) {
+        console.error(err);
+      }
+
+      // 로그인 안 되어 있으면 내용을 보여주지 않고 바로 로그인 페이지로
+      if (!user) {
+        location.replace(LOGIN_PAGE);
+        return;
+      }
+
+      const name = (user.user_metadata && user.user_metadata.name) || "이름 없음";
+      document.getElementById("userName").textContent = name;
+      document.getElementById("userEmail").textContent = user.email;
+      document.getElementById("userJoined").textContent = formatDate(user.created_at);
+
+      updateNav(true);
+      document.getElementById("app").hidden = false;
+    })();
+
+    // 다른 탭에서 로그아웃하는 등 로그인 상태가 바뀌면 반영
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      updateNav(!!session);
+      if (event === "SIGNED_OUT") location.replace(LOGIN_PAGE);
+    });
+
+    // 로그아웃 버튼
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("logoutBtn");
+      const errorBox = document.getElementById("error");
+      btn.disabled = true;
+      errorBox.textContent = "";
+
+      const { error } = await supabaseClient.auth.signOut();
+      if (error) {
+        errorBox.textContent = "⚠ " + error.message;
+        btn.disabled = false;
+        return;
+      }
+      location.replace(LOGIN_PAGE);
+    });
+  </script>
+</body>
+</html>
