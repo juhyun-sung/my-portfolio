@@ -194,6 +194,55 @@
       font-weight: 600;
     }
 
+    /* 최근 공지사항 */
+    .section-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .section-top h2 { margin: 0; }
+    .more-link {
+      color: var(--primary);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .more-link:hover { text-decoration: underline; }
+    .notice-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      background: #fff;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid rgba(30, 42, 90, 0.06);
+      box-shadow: 0 6px 20px rgba(30, 42, 90, 0.08);
+    }
+    .notice-list li + li { border-top: 1px solid #eef0f6; }
+    .notice-list a {
+      display: block;
+      padding: 16px 24px;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.15s, color 0.15s;
+    }
+    .notice-list a:hover { background: var(--primary-light); color: var(--primary); }
+    .notice-list .status {
+      padding: 28px 24px;
+      text-align: center;
+      font-size: 15px;
+      color: var(--text-light);
+    }
+    .notice-list .status.error { color: #b42318; background: #fdecec; font-weight: 600; }
+
     /* 문의 */
     .contact {
       background: #fff;
@@ -287,6 +336,17 @@
       </div>
     </section>
 
+    <!-- 최근 공지사항 -->
+    <section class="section" id="notices">
+      <div class="section-top">
+        <h2>최근 공지사항</h2>
+        <a href="notice.html" class="more-link">전체 보기 →</a>
+      </div>
+      <ul class="notice-list" id="recentNotices">
+        <li class="status">불러오는 중...</li>
+      </ul>
+    </section>
+
     <!-- 외주 문의 -->
     <section class="section" id="contact">
       <div class="contact">
@@ -324,6 +384,48 @@
     supabaseClient.auth.onAuthStateChange((event, session) => {
       updateHeader(session);
     });
+
+    // 최근 공지사항: 최신 글 3개의 제목만 가져와서 보여줌
+    async function loadRecentNotices() {
+      const listEl = document.getElementById("recentNotices");
+
+      const showStatus = (text, isError) => {
+        listEl.innerHTML = "";
+        const li = document.createElement("li");
+        li.className = isError ? "status error" : "status";
+        li.textContent = text;
+        listEl.appendChild(li);
+      };
+
+      const { data, error } = await supabaseClient
+        .from("notices")
+        .select("id, title")
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(3);
+
+      if (error) {
+        showStatus("⚠ 공지사항을 불러오지 못했습니다: " + error.message, true);
+        return;
+      }
+      if (!data || data.length === 0) {
+        showStatus("아직 등록된 공지사항이 없습니다");
+        return;
+      }
+
+      listEl.innerHTML = "";
+      data.forEach((notice) => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "notice-detail.html?id=" + encodeURIComponent(notice.id);
+        a.textContent = notice.title;
+        a.title = notice.title;
+        li.appendChild(a);
+        listEl.appendChild(li);
+      });
+    }
+
+    loadRecentNotices();
 
     // 로그아웃 버튼
     document.getElementById("logoutBtn").addEventListener("click", async () => {
