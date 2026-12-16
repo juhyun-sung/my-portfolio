@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script>
+    // ===== Supabase 설정값 =====
+    const SUPABASE_URL = "https://psdnxrsjbleaahfxbjhe.supabase.co";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZBj_lJalQMfhnEDZuKDN5g_KkuE-uD2";
+    // ==========================
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공지 작성</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --primary: #1e2a5a;        /* 주컬러: 남색 */
+      --primary-hover: #2c3d7a;
+      --primary-light: #e8ebf5;
+      --text: #1f2333;
+      --text-sub: #5b6075;
+      --text-light: #8a8fa3;
+      --bg: #f4f6fb;
+      --border: #d5d9e6;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      font-family: "Pretendard", system-ui, -apple-system, "Malgun Gothic", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+    /* 상단 로고 + 메뉴 */
+    .site-header {
+      padding: 18px 28px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary);
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+    .logo:hover { color: var(--primary-hover); }
+    .site-nav { display: flex; gap: 20px; }
+    .site-nav a {
+      color: var(--text-sub);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .site-nav a:hover, .site-nav a.active { color: var(--primary); }
+
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .page { width: 100%; max-width: 560px; margin-bottom: 60px; }
+    .page h1 {
+      margin: 0 0 20px;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .card {
+      background: #fff;
+      border-radius: 18px;
+      padding: 32px;
+      border: 1px solid rgba(30, 42, 90, 0.06);
+      box-shadow: 0 10px 30px rgba(30, 42, 90, 0.10), 0 2px 6px rgba(30, 42, 90, 0.05);
+    }
+    label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+    input, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    input { height: 46px; }
+    textarea { min-height: 220px; resize: vertical; line-height: 1.6; }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .author { margin: -4px 0 20px; font-size: 13px; color: var(--text-light); }
+    button {
+      width: 100%;
+      height: 50px;
+      font-size: 16px;
+      font-weight: 600;
+      font-family: inherit;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    #result {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      text-align: center;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-sub);
+    }
+    #result:empty { display: none; }
+    #result.success { color: var(--primary); background: var(--primary-light); font-weight: 600; }
+    #result.error { color: #b42318; background: #fdecec; border: 1px solid #f5c2c0; font-weight: 600; }
+    #result.error::before { content: "⚠ "; }
+  </style>
+</head>
+<body>
+  <!-- 로그인이 확인되기 전까지 화면 전체를 숨겨 둠 -->
+  <div id="app" hidden style="display:contents">
+    <header class="site-header">
+      <a href="index.html" class="logo">LOGO</a>
+      <nav class="site-nav">
+        <!-- 로그인했을 때만 보이는 메뉴 -->
+        <a href="mypage.html" data-auth="in" hidden>마이페이지</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="page">
+        <h1>공지 작성</h1>
+        <form class="card" id="noticeForm">
+          <label for="title">제목</label>
+          <input type="text" id="title" maxlength="200">
+          <label for="content">내용</label>
+          <textarea id="content"></textarea>
+          <p class="author">작성자: <span id="authorName"></span></p>
+          <button type="submit" id="submitBtn">등록</button>
+          <div id="result"></div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const LOGIN_PAGE = "login.html";
+
+    const form = document.getElementById("noticeForm");
+    const titleInput = document.getElementById("title");
+    const contentInput = document.getElementById("content");
+    const btn = document.getElementById("submitBtn");
+    const result = document.getElementById("result");
+
+    let authorName = "";
+
+    function showMessage(type, text) {
+      result.className = type;
+      result.textContent = text;
+    }
+
+    // 로그인 상태에 따라 메뉴의 "마이페이지" 링크를 보이거나 숨김
+    function updateNav(isLoggedIn) {
+      document.querySelectorAll('[data-auth="in"]').forEach((el) => {
+        el.hidden = !isLoggedIn;
+      });
+    }
+
+    // 화면을 열자마자 로그인 상태 확인 (mypage.html과 같은 방식)
+    (async () => {
+      let user = null;
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        user = data.session ? data.session.user : null;
+      } catch (err) {
+        console.error(err);
+      }
+
+      // 로그인 안 되어 있으면 내용을 보여주지 않고 바로 로그인 페이지로
+      if (!user) {
+        location.replace(LOGIN_PAGE);
+        return;
+      }
+
+      // 작성자 이름 = 가입할 때 받은 이름 (없으면 이메일)
+      authorName = (user.user_metadata && user.user_metadata.name) || user.email;
+      document.getElementById("authorName").textContent = authorName;
+
+      updateNav(true);
+      document.getElementById("app").hidden = false;
+      titleInput.focus();
+    })();
+
+    // 다른 탭에서 로그아웃하는 등 로그인 상태가 바뀌면 반영
+    supabaseClient.auth.onAuthStateChange((event, session) => {
+      updateNav(!!session);
+      if (event === "SIGNED_OUT") location.replace(LOGIN_PAGE);
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+
+      if (!title) {
+        showMessage("error", "제목을 입력해주세요");
+        titleInput.focus();
+        return;
+      }
+      if (!content) {
+        showMessage("error", "내용을 입력해주세요");
+        contentInput.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      showMessage("", "등록 중...");
+
+      // notices 테이블에 저장
+      const { error } = await supabaseClient
+        .from("notices")
+        .insert({ title, content, author_name: authorName });
+
+      btn.disabled = false;
+
+      if (error) {
+        showMessage("error", error.message);
+        return;
+      }
+
+      showMessage("success", "등록되었습니다");
+      titleInput.value = "";
+      contentInput.value = "";
+    });
+  </script>
+</body>
+</html>
